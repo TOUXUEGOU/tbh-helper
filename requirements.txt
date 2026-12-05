@@ -1,0 +1,11 @@
+# 运行时依赖
+#
+# 安装：
+#   pip install -r requirements.txt
+#
+# 打包 exe 时这些会被 PyInstaller 一起打进去，使用者无需安装 Python。
+
+opencv-python>=4.5.0      # 模板匹配、截图处理
+mss>=6.0.0                # 硬件级屏幕捕获（比 PIL.ImageGrab 快一个数量级）
+numpy>=1.20.0             # 图像数组运算
+pywin32>=300              # Windows API：窗口查找、前台切换、鼠标注入
