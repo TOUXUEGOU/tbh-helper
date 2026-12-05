@@ -5,7 +5,14 @@ build/
 dist/
 build_presets/
 release/
+package/
 *.spec
+
+# 打包出来的 zip（发布用，走 GitHub Releases，不进仓库）
+*.zip
+
+# git bundle 是迁移用的产物，但**要提交**（换电脑上传时要用），
+# 所以这里不忽略 tbh-helper.bundle
 
 # ---------------------------------------------------------------------------
 # 运行时产生
