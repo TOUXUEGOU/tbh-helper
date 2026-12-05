@@ -76,7 +76,24 @@ def make_bundle():
 
     不入库（.gitignore 已忽略），每次打包时重新生成，
     避免 bundle 内容自包含导致无限膨胀。
+
+    关键：bundle 必须包含**所有**工作区改动，否则还原时会和
+    包根目录的文件冲突（checkout 被未跟踪文件挡住）。
+    所以先检查工作区是否干净，不干净就报错提示先提交。
     """
+    r = subprocess.run(["git", "status", "--porcelain"],
+                       cwd=ROOT, capture_output=True, text=True)
+    dirty = [l for l in r.stdout.splitlines()
+             if l.strip() and not l.startswith("??")]
+    if dirty:
+        print()
+        print("✗ 工作区有未提交的改动，bundle 会和包里的文件冲突。")
+        print("  请先提交：git add -A && git commit -m \"...\"")
+        print()
+        for l in dirty[:10]:
+            print("    " + l)
+        raise SystemExit(1)
+
     bundle = os.path.join(ROOT, "tbh-helper.bundle")
     if os.path.exists(bundle):
         os.remove(bundle)

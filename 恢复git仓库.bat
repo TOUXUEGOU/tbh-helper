@@ -32,7 +32,22 @@ if errorlevel 1 (
 )
 
 git fetch -q "%BUNDLE%" "refs/*:refs/*"
-git checkout -q -B main refs/heads/main
+
+REM bundle 里的文件和包根目录的文件同名，checkout 会被未跟踪文件挡住。
+REM 先删掉 bundle 里追踪的同名副本（release\ 等未追踪目录不受影响），
+REM 再用 -f 强制 checkout。
+git ls-tree -r --name-only refs/heads/main > .git_bundle_files.txt
+for /f "usebackq delims=" %%f in (.git_bundle_files.txt) do (
+    if exist "%%f" del /q "%%f" 2>nul
+)
+del /q .git_bundle_files.txt 2>nul
+
+git checkout -qf -B main refs/heads/main
+if errorlevel 1 (
+    echo [X] checkout 失败
+    pause
+    exit /b 1
+)
 git tag -f v1.0.0 refs/tags/v1.0.0 2>nul
 
 REM 恢复提交身份，避免 Committer identity unknown

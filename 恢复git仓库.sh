@@ -40,7 +40,8 @@ while IFS= read -r f; do
 done < .git_bundle_files.txt
 rm -f .git_bundle_files.txt
 
-git checkout -q -B main refs/heads/main || { echo "[X] checkout 失败"; exit 1; }
+# -f 强制覆盖残留的冲突文件（内容来自 bundle，一定是权威版本）
+git checkout -qf -B main refs/heads/main || { echo "[X] checkout 失败"; exit 1; }
 git tag -f v1.0.0 refs/tags/v1.0.0 2>/dev/null
 
 # 恢复提交身份，避免 "Committer identity unknown"
