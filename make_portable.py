@@ -23,8 +23,12 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 PKG_DIR = os.path.join(ROOT, "package")
 
 # 要带进包里的东西
+#
+# 注意：不要把 .git/ 目录塞进 zip ——
+#   Windows 资源管理器 / 部分解压工具会跳过以点开头的目录，
+#   结果就是 .git 丢失、git 仓库损坏（实测踩过）。
+#   改用 git bundle：单个文件，跨平台可靠，还原后历史和标签完整。
 INCLUDE_DIRS = [
-    ".git",          # git 仓库（含历史和标签）
     "presets",       # 运行时模板图
     "tests",         # 测试
     "release",       # 打好的发布 zip（已含 exe，不用再带 dist/）
@@ -40,6 +44,10 @@ INCLUDE_FILES = [
     "build.py",
     "make_release.py",
     "release.py",
+    "make_portable.py",
+    "tbh-helper.bundle",   # git 历史备份
+    "恢复git仓库.sh",        # 还原脚本（Linux/macOS/Git Bash）
+    "恢复git仓库.bat",       # 还原脚本（Windows 双击）
     "README.md",
     "GITHUB_GUIDE.md",
     "上传步骤-新电脑.md",
@@ -125,10 +133,12 @@ def main():
     with zipfile.ZipFile(out_zip) as zf:
         names = zf.namelist()
         must = [
-            "tbh-helper/.git/HEAD",
+            "tbh-helper/tbh-helper.bundle",
             "tbh-helper/engine.py",
             "tbh-helper/README.md",
             "tbh-helper/上传步骤-新电脑.md",
+            "tbh-helper/恢复git仓库.bat",
+            "tbh-helper/恢复git仓库.sh",
         ]
         missing = [m for m in must if m not in names]
         if missing:
@@ -138,14 +148,16 @@ def main():
                 print("    " + m)
             raise SystemExit(1)
         zips = [n for n in names if n.endswith(".zip") and "/release/" in n]
-        exes = [n for n in names if n.endswith(".exe")]
         print()
         print("✓ 校验通过")
-        print("  git 仓库: 已包含")
+        print("  git 历史: tbh-helper.bundle（用「恢复git仓库.bat」还原）")
         print("  发布 zip: %d 个" % len(zips))
         for z in zips:
             print("    " + z)
-        print("  独立 exe: %d 个%s" % (len(exes), "（源目录 dist/，与 zip 内重复，可删）" if exes else ""))
+        # 确认没混进 .git 目录（会被解压工具跳过）
+        has_git_dir = any("/.git/" in n for n in names)
+        print("  .git 目录: %s" % ("⚠ 混入了（应只用 bundle）" if has_git_dir
+                                   else "未混入 ✓"))
 
 
 if __name__ == "__main__":
