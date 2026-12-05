@@ -17,6 +17,7 @@
 import argparse
 import os
 import shutil
+import subprocess
 import zipfile
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -45,7 +46,6 @@ INCLUDE_FILES = [
     "make_release.py",
     "release.py",
     "make_portable.py",
-    "tbh-helper.bundle",   # git 历史备份
     "恢复git仓库.sh",        # 还原脚本（Linux/macOS/Git Bash）
     "恢复git仓库.bat",       # 还原脚本（Windows 双击）
     "README.md",
@@ -69,6 +69,23 @@ def should_skip(name):
     if name in EXCLUDE_NAMES:
         return True
     return name.endswith(EXCLUDE_SUFFIX)
+
+
+def make_bundle():
+    """生成 git bundle（git 历史的备份）。
+
+    不入库（.gitignore 已忽略），每次打包时重新生成，
+    避免 bundle 内容自包含导致无限膨胀。
+    """
+    bundle = os.path.join(ROOT, "tbh-helper.bundle")
+    if os.path.exists(bundle):
+        os.remove(bundle)
+    r = subprocess.run(
+        ["git", "bundle", "create", bundle, "--all"],
+        cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit("生成 bundle 失败: %s" % (r.stderr or r.stdout))
+    return bundle
 
 
 def add_tree(zf, root, arc_prefix):
@@ -104,6 +121,11 @@ def main():
 
     total = 0
     print("打包 %s" % pkg_name)
+
+    # 先生成 git bundle（git 历史的备份）
+    bundle = make_bundle()
+    print("  生成 git bundle: %s (%.0f KB)"
+          % (os.path.basename(bundle), os.path.getsize(bundle) / 1024.0))
     with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
         # 目录
         for d in INCLUDE_DIRS:
@@ -114,8 +136,8 @@ def main():
             n = add_tree(zf, src, "tbh-helper/%s" % d)
             total += n
             print("  + %-12s %d 个文件" % (d + "/", n))
-        # 单文件
-        for f in INCLUDE_FILES:
+        # 单文件（bundle 单独加，因为它不在 INCLUDE_FILES 里）
+        for f in INCLUDE_FILES + ["tbh-helper.bundle"]:
             src = os.path.join(ROOT, f)
             if not os.path.exists(src):
                 print("  ! 跳过（不存在）: %s" % f)
