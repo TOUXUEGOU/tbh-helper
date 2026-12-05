@@ -48,6 +48,9 @@ INCLUDE_FILES = [
     "make_portable.py",
     "恢复git仓库.sh",        # 还原脚本（Linux/macOS/Git Bash）
     "恢复git仓库.bat",       # 还原脚本（Windows 双击）
+    "恢复git仓库.sh",        # 还原脚本（Linux/macOS/Git Bash）
+    "restore-git.bat",      # 英文名副本（避免中文文件名编码问题）
+    "restore-git.sh",       # 英文名副本
     "README.md",
     "GITHUB_GUIDE.md",
     "上传步骤-新电脑.md",
@@ -178,6 +181,8 @@ def main():
             "tbh-helper/上传步骤-新电脑.md",
             "tbh-helper/恢复git仓库.bat",
             "tbh-helper/恢复git仓库.sh",
+            "tbh-helper/restore-git.bat",
+            "tbh-helper/restore-git.sh",
         ]
         missing = [m for m in must if m not in names]
         if missing:
